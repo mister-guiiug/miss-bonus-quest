@@ -22,7 +22,12 @@ name: Supabase keep-alive
 
 on:
   schedule:
-    - cron: '0 5 * * *' # chaque jour : tous les 3 jours n'a pas empêché la pause (miss-uwh, 13/10/2026)
+    # Trois fois par jour, à une minute qui n'est pas :00. Un ping quotidien
+    # n'a pas suffi : le 08/12/2026, Supabase a annoncé la pause d'un projet
+    # sans autre trafic que lui (1 requête REST par jour, comptée, mais sous
+    # son seuil, « quelques requêtes par jour »). Et GitHub étale mal les
+    # crons de début d'heure : celui de 05:00 partait vers 16:00.
+    - cron: '23 4,12,20 * * *'
   workflow_dispatch:
 
 permissions:
