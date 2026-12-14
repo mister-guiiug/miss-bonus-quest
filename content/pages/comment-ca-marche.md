@@ -1,5 +1,5 @@
 ---
-title: Comment Miss Bonus Quest transforme les gestes du foyer en temps d’écran
+title: Miss Bonus Quest : gestes du foyer contre temps d’écran
 description: Déclarer un acte, faire valider par un parent, gagner des minutes : le parcours carnet d’honneur de Miss Bonus Quest, sans bloquer la tablette.
 date: 2026-11-22
 answer: L’enfant déclare un acte perso ou collectif ; le parent valide ou refuse ; points, minutes directes et séries se convertissent en solde de temps d’écran que le parent autorise ensuite sur l’appareil.
