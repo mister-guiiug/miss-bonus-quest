@@ -1,4 +1,5 @@
 import { createId } from '@mister-guiiug/dev-pwa-config/id';
+import { nouveauCode } from './codes.ts';
 import type { Acte, Foyer, Membre } from './types.ts';
 
 /** Catalogue système copié à la création du foyer (MVP 1). */
@@ -100,8 +101,8 @@ export function foyerSeed(nom = 'Notre foyer'): Foyer {
     nom,
     pointsTaux: 10,
     minutesTaux: 5,
-    codeEnfant: 'BONUS',
-    codeCoparent: 'PARENT',
+    codeEnfant: nouveauCode(),
+    codeCoparent: nouveauCode(),
     codeLecture: '',
     plafondMinutesJour: null,
     objectifMinutesSemaine: null,

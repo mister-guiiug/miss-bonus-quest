@@ -8,6 +8,7 @@ import { TextField } from '@mister-guiiug/dev-pwa-config/react/field';
 import { useToast } from '@mister-guiiug/dev-pwa-config/react/toast';
 import { useAuthContext } from '@mister-guiiug/dev-pwa-config/react/auth-provider';
 import { useI18n } from '../../i18n/index.ts';
+import { MASQUE } from './codes.ts';
 import { soldeMinutes } from './economy.ts';
 import { messageErreur } from './errors.ts';
 import { ActeIcon } from './icons.tsx';
@@ -161,6 +162,8 @@ export function ParentView() {
   const majFoyer = useQuest(s => s.majFoyer);
   const setPeutValider = useQuest(s => s.setPeutValider);
   const regenererCode = useQuest(s => s.regenererCode);
+  // Reçu avec le seul code enfant : la base ne donne pas l'autre (ADR 0020).
+  const coparentMasque = foyer.codeCoparent === MASQUE;
   const ajouterMembre = useQuest(s => s.ajouterMembre);
   const retirerMembre = useQuest(s => s.retirerMembre);
   const upsertActe = useQuest(s => s.upsertActe);
@@ -763,18 +766,25 @@ export function ParentView() {
             <p data-quest="supporting">
               {t('quest.codes', {
                 enfant: foyer.codeEnfant,
-                parent: foyer.codeCoparent,
+                parent: coparentMasque
+                  ? t('quest.codeMasque')
+                  : foyer.codeCoparent,
               })}
             </p>
+            {coparentMasque ? (
+              <p data-quest="supporting">{t('quest.codeMasqueHint')}</p>
+            ) : null}
             <div data-quest="row">
               <QrCodeInvite
                 code={foyer.codeEnfant}
                 label={t('quest.qrChild')}
               />
-              <QrCodeInvite
-                code={foyer.codeCoparent}
-                label={t('quest.qrCoparent')}
-              />
+              {coparentMasque ? null : (
+                <QrCodeInvite
+                  code={foyer.codeCoparent}
+                  label={t('quest.qrCoparent')}
+                />
+              )}
             </div>
             <div data-quest="row">
               <Button
@@ -829,7 +839,7 @@ export function ParentView() {
                 {t('quest.soundToggle')}
               </Button>
             </div>
-            {foyer.codeLecture ? (
+            {foyer.codeLecture && foyer.codeLecture !== MASQUE ? (
               <p data-quest="supporting">
                 {t('quest.lectureCode')} : {foyer.codeLecture}
               </p>

@@ -285,7 +285,7 @@ export function RoleGate() {
               label={t('quest.codeLabel')}
               value={code}
               onChange={e => setCode(e.target.value.toUpperCase())}
-              placeholder="BONUS"
+              placeholder="K7M4QX"
             />
             <Button onClick={() => void ouvrirCode()}>
               <KeyRound aria-hidden className="size-4" />

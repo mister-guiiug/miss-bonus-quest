@@ -14,7 +14,7 @@ import {
 } from '@mister-guiiug/dev-pwa-config/realtime/supabase';
 import { coverage } from '../../backend/index.ts';
 import { supabase } from '../../backend/supabase.ts';
-import { hashCode } from './codes.ts';
+import { codesMasques, hashCode, porteCodesCommuns } from './codes.ts';
 import { foyerSchema } from './schema.ts';
 import type { Foyer } from './types.ts';
 
@@ -129,7 +129,7 @@ export async function rejoindreParCode(code: string): Promise<Foyer | string> {
     if (error) {
       if (error.message?.includes('rate-limit')) return 'sync-rate-limit';
       log.error('rejoindre par code', { cause: error });
-      return 'code-invalide';
+      return 'sync-echec';
     }
     if (!data) return 'code-invalide';
     return normaliserFoyer(foyerSchema.parse(data));
@@ -170,10 +170,12 @@ export async function rejoindreCoparent(code: string): Promise<Foyer | string> {
     const { data, error } = await client.rpc('foyer_rejoindre_coparent', {
       p_code: code.trim().toUpperCase(),
     });
-    if (error || !data) {
+    if (error) {
+      if (error.message?.includes('rate-limit')) return 'sync-rate-limit';
       log.error('rejoindre coparent', { cause: error });
       return 'code-invalide';
     }
+    if (!data) return 'code-invalide';
     return normaliserFoyer(foyerSchema.parse(data));
   } catch (cause) {
     log.error('rejoindre coparent', { cause });
@@ -204,6 +206,9 @@ export function foyerPushQueue(): SyncQueue<Foyer> {
 
 export function enfilerPush(foyer: Foyer): void {
   if (!syncDisponible()) return;
+  // ADR 0020 : ni code commun à tous les foyers, ni masque reçu à la place
+  // d'un code. `SyncBridge` remplace les premiers, puis revient ici.
+  if (porteCodesCommuns(foyer) || codesMasques(foyer)) return;
   const q = foyerPushQueue();
   q.enqueue(foyer);
   if (typeof navigator !== 'undefined' && navigator.onLine !== false) {

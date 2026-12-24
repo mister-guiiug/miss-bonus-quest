@@ -1,9 +1,15 @@
 import { create } from 'zustand';
 import { createId } from '@mister-guiiug/dev-pwa-config/id';
-import { generateCode } from '@mister-guiiug/dev-pwa-config/pairing';
 import { archiverFoyer } from './archive.ts';
 import { catalogueInitial } from './catalogue.ts';
-import { hashCode } from './codes.ts';
+import {
+  MASQUE,
+  completerCodes,
+  hashCode,
+  nouveauCode,
+  porteCodesCommuns,
+  renouvelerCodesCommuns,
+} from './codes.ts';
 import {
   avancerStreak,
   jourParis,
@@ -30,14 +36,12 @@ import type {
 import { streakKey } from './types.ts';
 
 const SESSION_KEY = 'miss-bonus-quest_session';
+/** Le parent doit encore lire que ses codes ont changé (ADR 0020). */
+const CODES_REMPLACES_KEY = 'miss-bonus-quest_codes-remplaces';
 /** Sursis d’annulation après validation — ADR 0008 / 0017. */
 export const UNDO_MS = 8_000;
 
 let undoTimer: ReturnType<typeof setTimeout> | null = null;
-
-function nouveauCode(longueur = 6): string {
-  return generateCode(longueur, { alphabet: 'antiConfusion' });
-}
 
 export type ActeBrouillon = {
   titre: string;
@@ -122,6 +126,11 @@ interface QuestState {
   }) => string | null;
   setPeutValider: (membreId: string, peutValider: boolean) => string | null;
   regenererCode: (quel: 'enfant' | 'coparent' | 'lecture') => string | null;
+  /** Remplace les codes communs à tous les foyers. Vrai s'il y en avait. */
+  remplacerCodesCommuns: () => boolean;
+  /** Vrai tant que le parent n'a pas lu que ses codes ont changé. */
+  codesRemplaces: boolean;
+  acquitterCodesRemplaces: () => void;
   /**
    * Remplace le seed par un foyer nommé (premier lancement).
    * `enfants` vide → catalogue + parent seul.
@@ -174,6 +183,23 @@ function sauver(foyer: Foyer) {
   return stamped;
 }
 
+function lireCodesRemplaces(): boolean {
+  try {
+    return localStorage.getItem(CODES_REMPLACES_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function ecrireCodesRemplaces(aLire: boolean): void {
+  try {
+    if (aLire) localStorage.setItem(CODES_REMPLACES_KEY, '1');
+    else localStorage.removeItem(CODES_REMPLACES_KEY);
+  } catch {
+    /* navigation privée */
+  }
+}
+
 function refuseSiLecture(get: () => QuestState): string | null {
   if (get().session?.lectureSeule) return 'lecture-seule';
   return null;
@@ -219,11 +245,13 @@ export const useQuest = create<QuestState>((set, get) => ({
   ready: false,
   conflict: null,
   pendingUndo: null,
+  codesRemplaces: false,
 
   load() {
     set({
       foyer: foyerStore.load(),
       session: lireSession(),
+      codesRemplaces: lireCodesRemplaces(),
       ready: true,
     });
   },
@@ -261,11 +289,12 @@ export const useQuest = create<QuestState>((set, get) => ({
     const { conflict, foyer } = get();
     if (!conflict) return;
     if (choix === 'cloud') {
-      foyerStore.save(conflict);
-      set({ foyer: conflict, conflict: null });
+      const complet = completerCodes(conflict, foyer);
+      foyerStore.save(complet);
+      set({ foyer: complet, conflict: null });
       return;
     }
-    set({ conflict: null, foyer: sauver(foyer) });
+    set({ conflict: null, foyer: sauver(completerCodes(foyer, conflict)) });
   },
 
   declarer(acteId, participants) {
@@ -600,6 +629,7 @@ export const useQuest = create<QuestState>((set, get) => ({
 
   deverrouillerParCode(code) {
     const c = code.trim().toUpperCase();
+    if (c === MASQUE) return null;
     const { foyer } = get();
     if (c === foyer.codeEnfant.toUpperCase()) return { role: 'enfant' };
     if (c === foyer.codeCoparent.toUpperCase()) return { role: 'coparent' };
@@ -682,9 +712,8 @@ export const useQuest = create<QuestState>((set, get) => ({
       nom: n,
       pointsTaux: 10,
       minutesTaux: 5,
-      // Codes stables d’exemple — régénérables ensuite (e2e / démo).
-      codeEnfant: 'BONUS',
-      codeCoparent: 'PARENT',
+      codeEnfant: nouveauCode(),
+      codeCoparent: nouveauCode(),
       codeLecture: '',
       plafondMinutesJour: null,
       objectifMinutesSemaine: null,
@@ -697,7 +726,8 @@ export const useQuest = create<QuestState>((set, get) => ({
       updatedAt: new Date().toISOString(),
     };
     ecrireSession(null);
-    set({ foyer: sauver(next), session: null });
+    ecrireCodesRemplaces(false);
+    set({ foyer: sauver(next), session: null, codesRemplaces: false });
     return null;
   },
 
@@ -784,10 +814,26 @@ export const useQuest = create<QuestState>((set, get) => ({
       codeEnfant: quel === 'enfant' ? nouveauCode() : foyer.codeEnfant,
       codeCoparent: quel === 'coparent' ? nouveauCode() : foyer.codeCoparent,
       codeLecture:
-        quel === 'lecture' ? nouveauCode(6) : (foyer.codeLecture ?? ''),
+        quel === 'lecture' ? nouveauCode() : (foyer.codeLecture ?? ''),
     };
     set({ foyer: sauver(next) });
     return null;
+  },
+
+  remplacerCodesCommuns() {
+    const { foyer } = get();
+    if (!porteCodesCommuns(foyer)) return false;
+    ecrireCodesRemplaces(true);
+    set({
+      foyer: sauver(renouvelerCodesCommuns(foyer)),
+      codesRemplaces: true,
+    });
+    return true;
+  },
+
+  acquitterCodesRemplaces() {
+    ecrireCodesRemplaces(false);
+    set({ codesRemplaces: false });
   },
 
   ajouterMembre(role, displayName) {
@@ -917,7 +963,7 @@ export const useQuest = create<QuestState>((set, get) => ({
       return 'conflit';
     }
     const normalized: Foyer = {
-      ...foyer,
+      ...completerCodes(foyer, local),
       updatedAt: foyer.updatedAt ?? distantAt,
     };
     foyerStore.save(normalized);
@@ -946,11 +992,13 @@ export const useQuest = create<QuestState>((set, get) => ({
     }
     clearFoyer();
     ecrireSession(null);
+    ecrireCodesRemplaces(false);
     set({
       foyer: foyerStore.load(),
       session: null,
       pendingUndo: null,
       conflict: null,
+      codesRemplaces: false,
     });
   },
 }));

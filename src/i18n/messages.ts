@@ -141,6 +141,15 @@ const fr = {
     regenChildCode: 'Nouveau code enfant',
     regenParentCode: 'Nouveau code co-parent',
     codeRegen: 'Code régénéré.',
+    codesRemplacesTitle: 'Tes codes d’invitation ont changé',
+    codesRemplacesBody:
+      'Les anciens étaient les mêmes dans tous les foyers. Code enfant : {enfant}. Code co-parent : {parent}. Redonne-les aux appareils qui les utilisaient.',
+    codesRemplacesOk: 'C’est noté',
+    codePerime:
+      'Le code de cet appareil ne marche plus. Demande le nouveau à un parent.',
+    codeMasque: 'masqué',
+    codeMasqueHint:
+      'Cet appareil a rejoint le foyer avec le code enfant. Le code co-parent se lit sur l’appareil d’un parent.',
     addChild: 'Prénom du nouvel enfant',
     addChildAction: 'Ajouter un enfant',
     childAdded: 'Enfant ajouté.',
@@ -428,6 +437,15 @@ const en: typeof fr = {
     regenChildCode: 'New kid code',
     regenParentCode: 'New co-parent code',
     codeRegen: 'Code regenerated.',
+    codesRemplacesTitle: 'Your invite codes have changed',
+    codesRemplacesBody:
+      'The old ones were the same in every household. Kid code: {enfant}. Co-parent code: {parent}. Share them again with the devices that used them.',
+    codesRemplacesOk: 'Got it',
+    codePerime:
+      'This device’s code no longer works. Ask a parent for the new one.',
+    codeMasque: 'hidden',
+    codeMasqueHint:
+      'This device joined with the kid code. Read the co-parent code on a parent’s device.',
     addChild: 'New child first name',
     addChildAction: 'Add a child',
     childAdded: 'Child added.',
