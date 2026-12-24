@@ -11,7 +11,7 @@ import { deverrouillerEnfant, passerPorte } from './foyer.ts';
  *
  * Ces tests passent sur un BUILD de production, service worker compris.
  *
- * MVP 2 : foyer local + porte enfant par code (BONUS), sync optionnelle.
+ * MVP 2 : foyer local + porte enfant par code, sync optionnelle.
  */
 test.describe('@critical le cadre', () => {
   test("l'accueil s'ouvre et porte le nom de l'app", async ({ page }) => {
@@ -145,6 +145,32 @@ test.describe('@critical le cadre', () => {
     await expect(page.getByText('Bonjour Léa')).toBeVisible();
     await expect(page.getByText('Faire son lit').first()).toBeVisible();
     await expect(page.getByText('En attente').first()).toBeVisible();
+  });
+
+  test('deux foyers neufs n’ont pas les mêmes codes, et BONUS n’ouvre rien', async ({
+    page,
+    browser,
+  }) => {
+    const autre = await browser.newContext();
+    const page2 = await autre.newPage();
+    const codes: string[] = [];
+    for (const p of [page, page2]) {
+      await p.goto('/');
+      await passerPorte(p);
+      await p.getByRole('button', { name: 'Parent' }).click();
+      await p.getByRole('button', { name: 'Foyer', exact: true }).click();
+      const ligne = p.getByText(/Codes foyer/);
+      await expect(ligne).toBeVisible();
+      codes.push((await ligne.textContent()) ?? '');
+    }
+    await autre.close();
+    expect(codes[0]).toMatch(/[A-Z2-9]{6}.*[A-Z2-9]{6}/);
+    expect(codes[0]).not.toBe(codes[1]);
+
+    await page.getByRole('button', { name: 'Changer' }).click();
+    await page.getByLabel('Code foyer').fill('BONUS');
+    await page.getByRole('button', { name: 'Déverrouiller' }).click();
+    await expect(page.getByRole('button', { name: 'Léa' })).toHaveCount(0);
   });
 
   test('le deep link ?code= saute la porte et préremplit', async ({ page }) => {

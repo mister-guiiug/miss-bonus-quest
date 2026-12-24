@@ -1,5 +1,8 @@
 # 0016 — Compte parent lié, codes hashés, pull enfant, carnet
 
+> La limite d'essais et ce que rend `foyer_par_code` sont repris par
+> l'[ADR 0020](./0020-codes-tires-au-hasard.md).
+
 ## Contexte
 
 Après MVP 3 (ADR 0015), mesuré à l’atelier :

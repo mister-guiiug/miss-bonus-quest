@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { MASQUE } from './codes.ts';
 import { useQuest } from './store.ts';
 
 beforeEach(() => {
@@ -59,8 +60,13 @@ describe('useQuest MVP1', () => {
 describe('useQuest MVP2', () => {
   it('déverrouille par code enfant et co-parent', () => {
     const state = useQuest.getState();
-    expect(state.deverrouillerParCode('bonus')).toEqual({ role: 'enfant' });
-    expect(state.deverrouillerParCode('PARENT')).toEqual({ role: 'coparent' });
+    const { codeEnfant, codeCoparent } = state.foyer;
+    expect(state.deverrouillerParCode(codeEnfant.toLowerCase())).toEqual({
+      role: 'enfant',
+    });
+    expect(state.deverrouillerParCode(codeCoparent)).toEqual({
+      role: 'coparent',
+    });
     expect(state.deverrouillerParCode('XXXX')).toBeNull();
   });
 
@@ -349,5 +355,87 @@ describe('useQuest MVP7', () => {
     expect(useQuest.getState().declarer(acte.id, [])).toBeNull();
     const decl = useQuest.getState().foyer.declarations[0]!;
     expect(useQuest.getState().valider(decl.id, lea.id)).toBe('parent-inconnu');
+  });
+});
+
+describe('codes d’invitation (ADR 0020)', () => {
+  const creer = () => {
+    useQuest.getState().creerFoyerPersonnalise({
+      nom: 'Chez nous',
+      parentNom: 'Sam',
+      enfants: ['Nina'],
+    });
+    return useQuest.getState().foyer;
+  };
+
+  it('deux foyers créés n’ont aucun code en commun', () => {
+    const a = creer();
+    const b = creer();
+    const codes = [a.codeEnfant, a.codeCoparent, b.codeEnfant, b.codeCoparent];
+    expect(new Set(codes).size).toBe(4);
+    for (const code of codes) expect(code).toMatch(/^[A-Z2-9]{6}$/);
+  });
+
+  it('le foyer de démonstration non plus', () => {
+    const { foyer } = useQuest.getState();
+    expect(foyer.codeEnfant).not.toBe('BONUS');
+    expect(foyer.codeCoparent).not.toBe('PARENT');
+  });
+
+  it('remplace les codes communs d’un foyer déjà créé, et le retient', () => {
+    const foyer = { ...creer(), codeEnfant: 'BONUS', codeCoparent: 'PARENT' };
+    useQuest.getState().appliquerFoyerDistant(foyer, { force: true });
+
+    expect(useQuest.getState().remplacerCodesCommuns()).toBe(true);
+    const apres = useQuest.getState();
+    expect(apres.foyer.codeEnfant).not.toBe('BONUS');
+    expect(apres.foyer.codeCoparent).not.toBe('PARENT');
+    expect(apres.foyer.updatedAt >= foyer.updatedAt).toBe(true);
+    expect(apres.codesRemplaces).toBe(true);
+
+    // L'avis survit au rechargement tant que le parent ne l'a pas lu.
+    useQuest.setState({ codesRemplaces: false });
+    useQuest.getState().load();
+    expect(useQuest.getState().codesRemplaces).toBe(true);
+    useQuest.getState().acquitterCodesRemplaces();
+    useQuest.getState().load();
+    expect(useQuest.getState().codesRemplaces).toBe(false);
+
+    expect(useQuest.getState().remplacerCodesCommuns()).toBe(false);
+  });
+
+  it('un foyer reçu masqué n’efface pas les codes connus ici', () => {
+    const local = creer();
+    useQuest.getState().appliquerFoyerDistant({
+      ...local,
+      nom: 'Renommé',
+      codeCoparent: MASQUE,
+    });
+    expect(useQuest.getState().foyer.nom).toBe('Renommé');
+    expect(useQuest.getState().foyer.codeCoparent).toBe(local.codeCoparent);
+  });
+
+  it('« Garder cet appareil » reprend les codes de la version distante', () => {
+    const distant = creer();
+    useQuest
+      .getState()
+      .appliquerFoyerDistant(
+        { ...distant, id: 'tablette', codeCoparent: MASQUE },
+        { force: true }
+      );
+    useQuest.getState().setConflict({ ...distant, id: 'tablette' });
+    useQuest.getState().resoudreConflit('local');
+    expect(useQuest.getState().foyer.codeCoparent).toBe(distant.codeCoparent);
+  });
+
+  it('le masque n’ouvre aucune porte', () => {
+    const local = creer();
+    useQuest
+      .getState()
+      .appliquerFoyerDistant(
+        { ...local, id: 'tablette', codeCoparent: MASQUE, codeLecture: MASQUE },
+        { force: true }
+      );
+    expect(useQuest.getState().deverrouillerParCode(MASQUE)).toBeNull();
   });
 });

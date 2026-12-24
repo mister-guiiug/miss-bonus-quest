@@ -27,7 +27,8 @@ Après MVP5, trois frictions mesurées ou anticipées :
 ## Conséquences
 
 - `SyncBridge` ignore le push tant que `pendingUndo` est posé.
-- Les e2e passent par le formulaire de création (défauts Léa/Tom/BONUS).
+- Les e2e passent par le formulaire de création (défauts Léa/Tom ; le code
+  est tiré au hasard depuis l'ADR 0020).
 - Pas de notifications push (toujours écarté).
 
 ## Écarté
