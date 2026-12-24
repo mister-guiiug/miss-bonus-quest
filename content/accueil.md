@@ -12,8 +12,12 @@ ensuite l’écran ailleurs : c’est un carnet d’honneur, pas un bloqueur.
 
 ## Vos données
 
-En MVP 1, le foyer reste dans le navigateur de l’appareil, exportable en
-fichier. La synchronisation multi-appareils via Supabase est la suite prévue.
+Sans compte, le foyer reste dans le navigateur de l’appareil, exportable en
+fichier. Quand un parent ouvre un compte, facultatif, le foyer est aussi rangé
+dans la base Supabase de l’application, pour se retrouver sur les autres
+appareils. Le code d’invitation suffit alors à le lire, prénoms compris, sans
+compte : ne le donnez qu’aux membres du foyer. La version publiée ne mesure pas
+l’audience et n’envoie pas de rapports d’erreur.
 
 ## Prix
 
