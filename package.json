@@ -66,8 +66,8 @@
   "dependencies": {
     "@sentry/react": "^11.30.0",
     "@supabase/supabase-js": "^2.121.0",
-    "lucide-react": "^1.96.0",
-    "posthog-js": "^1.467.17",
+    "lucide-react": "^1.98.0",
+    "posthog-js": "^1.469.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8",
@@ -84,13 +84,13 @@
       "@babel/plugin-transform-runtime": "^8.1.6"
     },
     "eslint": {
-      "minimatch": "^11.0.27"
+      "minimatch": "^11.0.33"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.27"
+      "minimatch": "^11.0.33"
     },
     "workbox-build": {
-      "glob": "^15.0.15"
+      "glob": "^15.0.21"
     }
   },
   "pwaDoctor": {}
